@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hotlaps · Clasificación de Vueltas Rápidas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --asphalt: #0B0D10;
+    --panel: #14171C;
+    --panel-2: #1B1F26;
+    --hairline: #262B33;
+    --text: #E7EAEE;
+    --text-dim: #8B93A1;
+    --cyan: #f01c26; /* rojo de marca, igual que en index.html */
+    --cyan-dim: #4d1a1c;
+    --amber: #FFB020;
+    --amber-dim: rgba(255,176,32,0.12);
+    --green: #00E5C7;
+    --green-dim: rgba(0, 229, 199, 0.12);
+    --radius: 10px;
+
+    --oro: #FFD700;
+    --oro-glow: rgba(255,215,0,0.35);
+    --plata: #C7CCD4;
+    --plata-glow: rgba(199,204,212,0.28);
+    --bronce: #CD7F32;
+    --bronce-glow: rgba(205,127,50,0.30);
+
+    /* ============================================================
+       CONFIGURACIÓN DEL NÚMERO GIGANTE DE FONDO DEL PODIO
+       Valores acordados: Teko / 600 / opacidad 0.05 / tamaño 445px / offset +55px
+       Cambia estos valores si en algún momento quieres reajustarlo.
+       ============================================================ */
+    --podio-num-font: 'Teko', sans-serif;
+    --podio-num-size: 540px;
+    --podio-num-weight: 600;
+    --podio-num-opacity: 0.05;
+    --podio-num-offset-y: 55px;
+
+    /* ============================================================
+       CONFIGURACIÓN DEL CASCO (AVATAR) DEL PODIO
+       Ya no hay círculo alrededor: el casco se ve entero, en su
+       tamaño real. Ajusta aquí el ancho/alto y la posición vertical
+       (negativo = sube el casco, positivo = lo baja). El casco
+       siempre queda centrado horizontalmente en la ficha.
+       ============================================================ */
+    --podio-avatar-width: 160px;
+    --podio-avatar-height: 140px;
+    --podio-avatar-offset-y: 5px;
+
+    /* Casco algo más grande para el 1er puesto (ficha central) */
+    --podio-avatar-width-p1: 170px;
+    --podio-avatar-height-p1: 158px;
+
+    /* Tamaño del casco SOLO en mobile (pantallas <=760px).
+       En desktop no se usan estas variables. */
+    --podio-avatar-width-mobile: 200px;
+    --podio-avatar-height-mobile: 118px;
+    --podio-avatar-width-p1-mobile: 200px;
+    --podio-avatar-height-p1-mobile: 132px;
+
+    /* ============================================================
+       CONFIGURACIÓN DE LA MEDALLA (círculo con el emoji 🥇🥈🥉)
+       Define su posición respecto a la esquina del casco. Deja el
+       eje que no uses en "auto" (ej: para ponerla arriba-izquierda,
+       usa --medalla-top y --medalla-left, y deja bottom/right en auto).
+       ============================================================ */
+    --medalla-top: auto;
+    --medalla-right: 13px;
+    --medalla-bottom: -0px;
+    --medalla-left: auto;
+
+    /* Sube (negativo) o baja (positivo) TODO el bloque de casco+textos
+       dentro de la ficha, sin tocar el tamaño de nada. */
+    --podio-contenido-offset-y: -8px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 10% -10%, rgba(0,229,199,0.06), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(255,176,32,0.05), transparent 55%),
+      var(--asphalt);
+    color:var(--text);
+    font-family:'Inter',system-ui,sans-serif;
+    min-height:100vh;
+  }
+  .mono{font-family:'JetBrains Mono',monospace;}
+  h1,h2,h3{font-family:'Teko',sans-serif;font-weight:600;letter-spacing:0.3px;}
+
+  header.topbar{
+    position:sticky;top:0;z-index:50;
+    background:rgba(11,13,16,0.85);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--hairline);
+  }
+  .topbar-inner{
+    max-width:1400px;margin:0 auto;padding:14px 20px;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  }
+  .brand h1{font-size:24px;margin:0;line-height:1;}
+  .brand span{display:block;font-size:11px;color:var(--text-dim);letter-spacing:1.5px;text-transform:uppercase;font-family:'Inter',sans-serif;margin-top:2px;}
+
+  .estado-live{
+    display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-dim);
+    font-family:'JetBrains Mono',monospace;
+  }
+  .estado-live .pulso{
+    width:8px;height:8px;border-radius:50%;background:var(--green);
+    box-shadow:0 0 0 0 var(--green-dim);
+    animation:pulso 2s infinite;
+  }
+  @keyframes pulso{
+    0%{box-shadow:0 0 0 0 rgba(0,229,199,0.5);}
+    70%{box-shadow:0 0 0 8px rgba(0,229,199,0);}
+    100%{box-shadow:0 0 0 0 rgba(0,229,199,0);}
+  }
+  .estado-live .hora{color:var(--text);}
+
+  main{max-width:1400px;margin:0 auto;padding:32px 20px 80px;}
+
+  .view-head{margin-bottom:22px;}
+  .view-head h2{font-size:34px;margin:0;}
+  .view-head p{margin:2px 0 0;color:var(--text-dim);font-size:14px;}
+
+  .checkered-divider{
+    height:10px;border-radius:4px;margin:22px 0;
+    background-image:
+      linear-gradient(45deg,#0B0D10 25%,transparent 25%,transparent 75%,#0B0D10 75%,#0B0D10),
+      linear-gradient(45deg,#0B0D10 25%,transparent 25%,transparent 75%,#0B0D10 75%,#0B0D10);
+    background-size:12px 12px;background-position:0 0,6px 6px;background-color:#3a3f47;
+    opacity:.5;
+  }
+
+  .badge{display:inline-flex;align-items:center;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;padding:3px 10px;border-radius:6px;letter-spacing:.5px;}
+  .dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:6px;background:currentColor;}
+  .lic-SIL{background:rgba(198,205,212,0.14);color:#D7DCE2;}
+  .lic-AMA{background:rgba(201,138,74,0.16);color:#E3A468;}
+  .lic-PAM{background:rgba(232,195,60,0.16);color:#F5D34A;}
+  .lic-PRO{background:#050607;color:#F0F0F0;box-shadow:inset 0 0 0 1px rgba(255,255,255,0.22);}
+  .lic-default{background:var(--panel-2);color:var(--text-dim);}
+  .flag-img{width:20px;height:14px;border-radius:3px;object-fit:cover;box-shadow:0 0 0 1px var(--hairline);vertical-align:middle;}
+
+  .logo-forzado-blanco{filter:brightness(0) invert(1);}
+
+  /* ============================================================
+     PODIO TOP 3 — Opción C
+     ============================================================ */
+  .podioC{display:flex;align-items:center;justify-content:center;gap:20px;flex-wrap:wrap;margin-bottom:8px;}
+  .podioC .ficha{
+    position:relative;background:var(--panel);border:1px solid var(--hairline);border-radius:14px;
+    width:230px;min-height:290px;padding:26px 18px 22px;text-align:center;
+    overflow:hidden;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+  }
+  .podioC .ficha.p1{transform:translateY(-10px);border-color:var(--oro);box-shadow:0 10px 30px -10px var(--oro-glow);min-height:310px;}
+  .podioC .ficha.p2{border-color:var(--plata);box-shadow:0 8px 24px -12px var(--plata-glow);}
+  .podioC .ficha.p3{border-color:var(--bronce);box-shadow:0 8px 24px -12px var(--bronce-glow);}
+
+  .podioC .ficha::before{
+    content:attr(data-pos);
+    position:absolute;
+    left:50%; top:50%;
+    transform:translate(-50%, calc(-50% + var(--podio-num-offset-y)));
+    font-family:var(--podio-num-font);
+    font-size:var(--podio-num-size);
+    font-weight:var(--podio-num-weight);
+    line-height:1;
+    opacity:var(--podio-num-opacity);
+    z-index:0;
+    pointer-events:none;
+    white-space:nowrap;
+  }
+  .podioC .ficha.p1::before{ color: var(--oro); }
+  .podioC .ficha.p2::before{ color: var(--plata); }
+  .podioC .ficha.p3::before{ color: var(--bronce); }
+
+  .podioC .contenido{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;width:100%;transform:translateY(var(--podio-contenido-offset-y));}
+
+  .podioC .avatar-wrap{
+    position:relative;
+    width:var(--podio-avatar-width);
+    height:var(--podio-avatar-height);
+    margin:0 auto 14px;
+    transform:translateY(var(--podio-avatar-offset-y));
+  }
+  .podioC .avatar{
+    width:100%;height:100%;
+    background-repeat:no-repeat;
+    background-position:center;
+    background-size:contain;
+  }
+  .podioC .ficha.p1 .avatar-wrap{
+    width:var(--podio-avatar-width-p1);
+    height:var(--podio-avatar-height-p1);
+  }
+
+  .podioC .medalla-badge{
+    position:absolute;
+    top:var(--medalla-top);
+    right:var(--medalla-right);
+    bottom:var(--medalla-bottom);
+    left:var(--medalla-left);
+    width:26px;height:26px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;font-size:14px;
+    background:var(--asphalt);border:2px solid var(--panel);
+  }
+  .podioC .nombre{
+    font-family:'Teko',sans-serif;font-size:25px;margin:0 0 6px;line-height:1.05;
+    max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .podioC .meta-row{display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:12px;flex-wrap:wrap;}
+
+  /* Tags de ELO y SR (mismo estilo que index.html) */
+  .rtag{display:inline-flex;align-items:center;gap:5px;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;padding:3px 9px;border-radius:6px;letter-spacing:.3px;white-space:nowrap;line-height:1.2;}
+  .rtag .k{font-size:.78em;font-weight:600;opacity:.72;letter-spacing:.5px;}
+  .rtag-elo{background:rgba(240,28,38,0.18);color:#FF7A80;}
+  .rtag-elo-1,.rtag-elo-2,.rtag-elo-3,.rtag-elo-4{background:rgba(240,28,38,0.18);color:#FF7A80;}
+  .rtag-sr{background:rgba(0,229,199,0.12);color:#00E5C7;}
+  .rtag-sr-A,.rtag-sr-B,.rtag-sr-C,.rtag-sr-D{background:rgba(0,229,199,0.12);color:#00E5C7;}
+  .rtag-vacio{background:transparent;color:var(--text-dim);font-weight:500;padding-left:0;padding-right:0;}
+  .podioC .meta-row + .meta-rtags{margin-top:-6px;}
+  .podioC .meta-rtags .rtag{font-size:11px;padding:2px 8px;}
+  .podioC .coche-pill{
+    display:inline-block;font-size:10.5px;padding:3px 10px;border-radius:5px;text-transform:uppercase;
+    letter-spacing:.5px;background:var(--panel-2);color:var(--text-dim);border:1px solid var(--hairline);
+    font-weight:600;margin-bottom:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .podioC .tiempo{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;color:var(--cyan);}
+  .podioC .tiempo-lbl{font-size:9.5px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;margin-top:2px;}
+
+  @media (max-width:760px){
+    .podioC .ficha{width:100%;max-width:280px;transform:none !important;height:auto !important;min-height:270px;}
+
+    /* Tamaño del casco solo en mobile */
+    .podioC .avatar-wrap{
+      width:var(--podio-avatar-width-mobile);
+      height:var(--podio-avatar-height-mobile);
+    }
+    .podioC .ficha.p1 .avatar-wrap{
+      width:var(--podio-avatar-width-p1-mobile);
+      height:var(--podio-avatar-height-p1-mobile);
+    }
+
+    /* Orden 1º-2º-3º solo en mobile (en desktop se mantiene 2-1-3) */
+    .podioC .ficha.p1{order:1;}
+    .podioC .ficha.p2{order:2;}
+    .podioC .ficha.p3{order:3;}
+    
+    :root{
+    --medalla-top: auto;
+    --medalla-right: 35px;
+    --medalla-bottom: -0px;
+    --medalla-left: auto;
+    }
+  }
+
+  /* ============================================================
+     TABLA DE CLASIFICACIÓN
+     ============================================================ */
+    /* Interruptor "Combinar clases" (mismo componente que en index.html) */
+  .switch-row{
+    display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text-dim);
+    cursor:pointer;user-select:none;
+  }
+  .switch{position:relative;width:46px;height:26px;flex:none;}
+  .switch input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:2;}
+  .switch .track{
+    position:absolute;inset:0;border-radius:999px;
+    background:#2A2F38;border:1px solid var(--hairline);
+    transition:background .2s ease, border-color .2s ease;
+  }
+  .switch .knob{
+    position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;
+    background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);
+    transition:transform .2s ease, background .2s ease;
+  }
+  .switch input:checked ~ .track{background:var(--cyan-dim);border-color:var(--cyan);}
+  .switch input:checked ~ .knob{transform:translateX(20px);background:var(--cyan);}
+  
+  
+  table{width:100%;border-collapse:collapse;font-size:14px;}
+  thead th{
+    text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);
+    padding:10px 12px;border-bottom:1px solid var(--hairline);font-weight:600;white-space:nowrap;
+  }
+  tbody td{padding:11px 12px;border-bottom:1px solid var(--hairline);white-space:nowrap;}
+  tbody tr:hover{background:var(--panel-2);}
+  .table-wrap{background:var(--panel);border:1px solid var(--hairline);border-radius:var(--radius);overflow:hidden;overflow-x:auto;}
+  .pos-badge{
+    display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;
+    font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;background:var(--panel-2);color:var(--text-dim);
+  }
+  .pos-badge.p1{background:var(--amber-dim);color:var(--amber);}
+  .pos-badge.p2{background:rgba(139,147,161,0.18);color:#C9CFD8;}
+  .pos-badge.p3{background:rgba(205,127,50,0.18);color:#CD7F32;}
+  .class-tag{
+    font-size:10.5px;padding:3px 8px;border-radius:5px;text-transform:uppercase;letter-spacing:.5px;
+    background:var(--panel-2);color:var(--text-dim);border:1px solid var(--hairline);font-weight:600;
+  }
+  .tiempo-mejor{
+    font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--cyan);
+  }
+  /* Sector más rápido de toda la clasificación (uno por columna S1/S2/S3,
+     pueden pertenecer a pilotos distintos). */
+  .sector-record{
+    color:#FFB020;
+    font-weight:700;
+  }
+  .empty-state{padding:40px 20px;text-align:center;color:var(--text-dim);}
+  .spinner{
+    width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,0.25);
+    border-top-color:currentColor;display:inline-block;animation:spin .7s linear infinite;margin-right:8px;vertical-align:-2px;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  @media (max-width:640px){
+    .view-head h2{font-size:28px;}
+    table{font-size:12.5px;}
+    thead th, tbody td{padding:8px 8px;}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <h1>Hotlaps</h1>
+      <span>Clasificación de Vueltas Rápidas</span>
+    </div>
+    <div class="estado-live">
+      <span class="pulso"></span>
+      <span>Actualización automática · <span class="hora" id="ultimaActualizacion">—</span></span>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- PODIO TOP 3 -->
+  <div class="podioC" id="podioTop3">
+    <div class="ficha p2" data-pos="2"><div class="contenido"><div class="empty-state"><span class="spinner"></span></div></div></div>
+    <div class="ficha p1" data-pos="1"><div class="contenido"><div class="empty-state"><span class="spinner"></span></div></div></div>
+    <div class="ficha p3" data-pos="3"><div class="contenido"><div class="empty-state"><span class="spinner"></span></div></div></div>
+  </div>
+
+  <div class="checkered-divider"></div>
+
+    <div class="view-head" style="display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+    <div>
+      <h2 id="tituloClasificacion">Clasificación</h2>
+      <p>Mejor vuelta registrada por piloto</p>
+    </div>
+    <label class="switch-row" for="chkCombinarClasesHotlaps">
+      <span class="switch">
+        <input type="checkbox" id="chkCombinarClasesHotlaps">
+        <span class="track"></span>
+        <span class="knob"></span>
+      </span>
+      Combinar clases
+    </label>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Pos.</th><th>Clase</th><th>Piloto</th><th>Lic.</th><th>ELO</th><th>SR</th><th>Marca</th>
+          <th>Espec.</th><th>Mejor V.</th><th>Gap</th><th>Sector 1</th><th>Sector 2</th><th>Sector 3</th>
+        </tr>
+      </thead>
+      <tbody id="tablaHotlaps">
+        <tr><td colspan="13" style="color:var(--text-dim);text-align:center;"><span class="spinner"></span>Cargando datos, espere…</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</main>
+<style>
+  .ck-foot{text-align:center;padding:16px 20px calc(28px + env(safe-area-inset-bottom,0px));font:500 12px 'Inter',system-ui,sans-serif;color:var(--text-dim,#8B93A1)}
+  .ck-foot a{color:var(--text-dim,#8B93A1);text-decoration:underline;text-underline-offset:2px}
+  .ck-foot a:hover{color:var(--cyan,var(--red,#f01c26))}
+</style>
+<footer class="ck-foot"><a href="#" onclick="rosCookies.reabrir();return false">Cookies</a></footer>
+
+<script>
+  // ------------------------------------------------------------
+  // CONFIGURACIÓN
+  // ------------------------------------------------------------
+  // Mismo Web App (Apps Script) que index.html, con el nuevo endpoint ?action=hotlaps
+  // añadido en code.gs, que lee el tercer Sheet (Clasificación de vueltas rápidas).
+  const API_URL = 'https://script.google.com/macros/s/AKfycbzB1l5Ldhcqhh2W7B55z7LgcZCmKyZKAbEvWpnpiqF2fO2bzwdS_Xx4FfbBe6CeFBlt/exec';
+
+  // Cada cuántos ms se vuelve a pedir la clasificación. El backend cachea 15s,
+  // así que refrescar cada 15s aquí aprovecha ese caché sin forzar lecturas
+  // extra del Sheet en cada petición.
+  const REFRESH_MS = 15000;
+
+  // JSON estático (publicado por el Apps Script de index) con la pestaña CochesLogos
+  // dentro de data.cochesLogos. Se usa para rellenar Clase y Marca a partir de "Specs".
+  const STATIC_DATA_URL = 'https://cdn.jsdelivr.net/gh/raceonline1/academy@main/data/race-data.json';
+  // Campo de cada coche con la columna T (nombre del coche tal y como lo manda el servidor ACE).
+  const CAMPO_T = 'Nombre_ACE';
+  // Campo de cada coche con la columna A (nombre del coche).
+  const CAMPO_A = 'Coche';
+  const COCHES_REFRESH_MS = 5 * 60 * 1000; // el JSON es pesado (logos base64): se recarga cada 5 min
+  const UMBRAL_PARECIDO = 0.5;
+
+  let DB = { clasificacion: [] };
+  let COCHES = [];
+  // Pilotos del JSON estático (hoja Pilotos del Sheet principal): de ahí salen la
+  // Licencia (columna L), el ELO (Y) y el SR (Z), cruzados por Player_id (Steam id).
+  let PILOTOS = [];
+  let PILOTOS_POR_STEAM = {};
+  let ultimaCargaCoches = 0;
+  const CACHE_BUSQUEDA = new Map();
+
+  // ------------------------------------------------------------
+  // UTILIDADES (mismas que index.html)
+  // ------------------------------------------------------------
+  function normKey_(s){
+    return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "").trim();
+  }
+  function getVal(obj, keyBase) {
+    if (!obj) return '';
+    const target = normKey_(keyBase);
+    const key = Object.keys(obj).find(k => normKey_(k) === target);
+    return key ? obj[key] : '';
+  }
+
+  function licenciaInfo_(licencia){
+    const key = String(licencia || '').trim().toUpperCase();
+    const mapa = {
+      SIL: { badgeClass: 'lic-SIL' },
+      AMA: { badgeClass: 'lic-AMA' },
+      PAM: { badgeClass: 'lic-PAM' },
+      PRO: { badgeClass: 'lic-PRO' }
+    };
+    return mapa[key] || { badgeClass: 'lic-default' };
+  }
+
+
+  // ------------------------------------------------------------
+  // LICENCIA, ELO y SR desde la hoja Pilotos (JSON estático)
+  // ------------------------------------------------------------
+  function indexarPilotos_(){
+    PILOTOS_POR_STEAM = {};
+    PILOTOS.forEach(p => {
+      const sid = String(getVal(p, 'Player_id') || '').trim();
+      if(sid) PILOTOS_POR_STEAM[sid] = p;
+    });
+  }
+
+  // Primero por Player_id; si el Steam id llegara mal (p. ej. como número redondeado),
+  // se cruza por el nombre del piloto.
+  function pilotoDeFila_(fila){
+    const sid = String(getVal(fila, 'Player_id') || '').trim();
+    if(sid && PILOTOS_POR_STEAM[sid]) return PILOTOS_POR_STEAM[sid];
+    const n1 = normKey_(getVal(fila, 'Piloto')), n2 = normKey_(getVal(fila, 'Piloto_2'));
+    if(!n1 && !n2) return null;
+    return PILOTOS.find(p => {
+      const n = normKey_(getVal(p, 'Nombre_Piloto'));
+      return n && (n === n1 || n === n2);
+    }) || null;
+  }
+
+  // Rellena fila.rt = { lic, elo, sr }. La licencia sale de Pilotos!Licencia; si el piloto
+  // no está en esa hoja, se usa la columna "Lic" de la clasificación como respaldo.
+  function enriquecerConPilotos_(lista){
+    lista.forEach(fila => {
+      const p = pilotoDeFila_(fila);
+      fila.rt = {
+        lic: String((p && getVal(p, 'Licencia')) || getVal(fila, 'Lic') || '').trim(),
+        elo: p ? getVal(p, 'ELO') : '',
+        sr:  p ? getVal(p, 'SR') : ''
+      };
+    });
+  }
+
+  function fmtElo_(v){
+    if(v === '' || v === null || v === undefined) return '';
+    const n = Number(v);
+    return isNaN(n) ? '' : String(Math.round(n));
+  }
+  // ELO por niveles: 1 < 1450 · 2 de 1450 a 1549 · 3 de 1550 a 1649 · 4 desde 1650
+  function eloClase_(v){
+    const n = Math.round(Number(v));
+    return 'rtag-elo-' + (n >= 1650 ? 4 : (n >= 1550 ? 3 : (n >= 1450 ? 2 : 1)));
+  }
+  // SR por categorías: A 4,00-4,99 · B 3,00-3,99 · C 2,00-2,99 · D 0-1,99
+  function srCat_(v){
+    const n = Math.round(Number(v) * 100) / 100;
+    return n >= 4 ? 'A' : (n >= 3 ? 'B' : (n >= 2 ? 'C' : 'D'));
+  }
+  function srTexto_(v){
+    if(v === '' || v === null || v === undefined || isNaN(Number(v))) return '';
+    return srCat_(v) + Number(v).toFixed(2).replace('.', ',');
+  }
+  function ratingTagHtml_(tipo, valor){
+    const esElo = tipo === 'elo';
+    const txt = esElo ? fmtElo_(valor) : srTexto_(valor);
+    if(!txt) return '<span class="rtag rtag-vacio">—</span>';
+    const clase = esElo ? 'rtag-elo ' + eloClase_(valor) : 'rtag-sr rtag-sr-' + srCat_(valor);
+    return `<span class="rtag ${clase}">${txt}</span>`;
+  }
+
+  function banderaImgHtml(codigoPais){
+    const cc = String(codigoPais || '').trim().toLowerCase();
+    if(!/^[a-z]{2}$/.test(cc)) return '';
+    return `<img class="flag-img" src="https://flagcdn.com/w40/${cc}.png" srcset="https://flagcdn.com/w80/${cc}.png 2x" alt="${cc.toUpperCase()}" loading="lazy">`;
+  }
+
+  // Recorta un nombre completo a "Nombre + primer apellido" (las 2 primeras
+  // palabras), descartando segundos nombres o segundos apellidos si los hay.
+  // Ej: "Juan Carlos Pérez López" -> "Juan Carlos" (2 primeras palabras).
+  // Si el dato de Piloto_2 ya viene como "Nombre Apellido" simple, no cambia nada.
+  function nombreCortoPiloto_(nombreCompleto){
+    const partes = String(nombreCompleto || '').trim().split(/\s+/).filter(Boolean);
+    if(partes.length === 0) return '';
+    if(partes.length === 1) return partes[0];
+    return partes[0] + ' ' + partes[1];
+  }
+
+  // ------------------------------------------------------------
+  // CRUCE CON LA PESTAÑA CochesLogos (vía JSON estático)
+  // ------------------------------------------------------------
+  function tokens_(s){
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+  }
+
+  // 0..1. 1 = igual; si uno contiene al otro puntúa alto; si no, solapamiento de palabras.
+  function puntuarParecido_(a, b){
+    const na = normKey_(a), nb = normKey_(b);
+    if(!na || !nb) return 0;
+    if(na === nb) return 1;
+    const corto = na.length <= nb.length ? na : nb;
+    const largo = na.length <= nb.length ? nb : na;
+    if(corto.length >= 4 && largo.includes(corto)) return 0.6 + 0.4 * (corto.length / largo.length);
+    const ta = new Set(tokens_(a)), tb = new Set(tokens_(b));
+    let inter = 0;
+    ta.forEach(t => { if(tb.has(t)) inter++; });
+    const union = ta.size + tb.size - inter;
+    return union ? inter / union : 0;
+  }
+
+  // Orden: T exacto -> T parecido -> A exacto -> A parecido
+  function buscarCoche_(spec){
+    if(!spec || !COCHES.length) return null;
+    const clave = normKey_(spec);
+    if(CACHE_BUSQUEDA.has(clave)) return CACHE_BUSQUEDA.get(clave);
+
+    let resultado = null;
+    for(const campo of [CAMPO_T, CAMPO_A]){
+      const candidatos = COCHES.filter(c => c[campo]);
+      if(!candidatos.length) continue;
+
+      const exacto = candidatos.find(c => normKey_(c[campo]) === clave);
+      if(exacto){ resultado = exacto; break; }
+
+      let mejor = null, mejorP = 0;
+      candidatos.forEach(c => {
+        const p = puntuarParecido_(spec, c[campo]);
+        if(p > mejorP){ mejorP = p; mejor = c; }
+      });
+      if(mejor && mejorP >= UMBRAL_PARECIDO){ resultado = mejor; break; }
+    }
+    CACHE_BUSQUEDA.set(clave, resultado);
+    return resultado;
+  }
+
+  function esVerdadero_(v){
+    if(v === true) return true;
+    return ['si', 'sí', 'true', '1'].includes(String(v || '').trim().toLowerCase());
+  }
+
+  // Rellena fila.cx = { clase, marca, forzarBlanco } a partir de "Specs".
+  // Si el coche no se encuentra, usa lo que venga del Sheet de clasificación como respaldo.
+  function enriquecerConCoches_(lista){
+    lista.forEach(fila => {
+      const coche = buscarCoche_(getVal(fila, 'Specs'));
+      fila.cx = {
+        clase: coche && coche.Clase ? String(coche.Clase).trim() : String(getVal(fila, 'Clase') || '').trim(),
+        marca: coche && coche.Logo ? String(coche.Logo).trim() : String(getVal(fila, 'Marca') || '').trim(),
+        forzarBlanco: coche ? esVerdadero_(coche.Forzar_Blanco) : esVerdadero_(getVal(fila, 'Forzar logo blanco'))
+      };
+    });
+  }
+
+  async function cargarCoches_(){
+    if(COCHES.length && Date.now() - ultimaCargaCoches < COCHES_REFRESH_MS) return;
+    try{
+      const res = await fetch(STATIC_DATA_URL);
+      const json = await res.json();
+      const data = json && json.data ? json.data : {};
+      let lista = null;
+
+      if(Array.isArray(data.pilotos) && data.pilotos.length){
+        PILOTOS = data.pilotos;
+        indexarPilotos_();
+      }
+
+      if(Array.isArray(data.cochesLogos) && data.cochesLogos.length){
+        // Formato nuevo: pestaña CochesLogos completa (A, B, F, R, T)
+        lista = data.cochesLogos;
+      }else if(Array.isArray(data.coches) && data.coches.length){
+        // Respaldo: si el JSON aún no trae cochesLogos, se usa la pestaña Coches,
+        // adaptada al mismo formato (sin columna T, solo se podrá cruzar por nombre).
+        lista = data.coches.map(c => ({
+          Coche: c.Nombre_Coche,
+          Clase: c.Categoria,
+          Logo: c.Logo_Marca_URL,
+          Forzar_Blanco: c.Logo_Forzar_Blanco
+        }));
+        console.warn('race-data.json no trae "cochesLogos": usando "coches" como respaldo.');
+      }
+
+      if(lista){
+        COCHES = lista;
+        ultimaCargaCoches = Date.now();
+        CACHE_BUSQUEDA.clear();
+      }
+    }catch(err){
+      console.error('Error cargando coches:', err.message); // se sigue con lo que hubiera
+    }
+  }
+
+  // Logo de marca con forzado a blanco según el cruce con CochesLogos (fila.cx).
+  function marcaLogoHtml_(fila){
+    const val = (fila.cx && fila.cx.marca) || '';
+    if(!val) return '';
+    const esUrl = val.startsWith('http://') || val.startsWith('https://') || val.startsWith('data:image');
+    if(!esUrl) return val;
+
+    const claseImg = (fila.cx && fila.cx.forzarBlanco) ? 'logo-forzado-blanco' : '';
+    return `<img src="${val}" alt="Marca" class="${claseImg}" style="height:24px; max-width:60px; object-fit:contain; vertical-align:middle;">`;
+  }
+
+  // Convierte el texto de una celda de sector (p.ej. "28.386") en número,
+  // aceptando también coma decimal por si acaso.
+  function parsearSectorNum_(valor){
+    return parseFloat(String(valor || '').replace(',', '.'));
+  }
+
+  // Calcula el mejor (menor) tiempo de Sector 1, 2 y 3 de TODA la clasificación,
+  // comparando los pilotos entre sí. Pueden salir de pilotos distintos.
+  function calcularSectoresRecord_(lista){
+    const mejores = { s1: Infinity, s2: Infinity, s3: Infinity };
+
+    lista.forEach(fila => {
+      const s1 = parsearSectorNum_(getVal(fila, 'Sector 1'));
+      const s2 = parsearSectorNum_(getVal(fila, 'Sector 2'));
+      const s3 = parsearSectorNum_(getVal(fila, 'Sector 3'));
+
+      if(!isNaN(s1) && s1 > 0 && s1 < mejores.s1) mejores.s1 = s1;
+      if(!isNaN(s2) && s2 > 0 && s2 < mejores.s2) mejores.s2 = s2;
+      if(!isNaN(s3) && s3 > 0 && s3 < mejores.s3) mejores.s3 = s3;
+    });
+
+    return mejores;
+  }
+
+  // true/false según si el valor de esta celda coincide con el récord de ese sector.
+  // Margen de 0.5ms para absorber redondeos al convertir el string a número.
+  function esSectorRecord_(valorCelda, mejorSector){
+    const v = parsearSectorNum_(valorCelda);
+    if(isNaN(v) || mejorSector === Infinity) return false;
+    return Math.abs(v - mejorSector) < 0.0005;
+  }
+
+  // ------------------------------------------------------------
+  // CARGA DE DATOS
+  // ------------------------------------------------------------
+  async function apiGetHotlaps(){
+    const res = await fetch(API_URL + '?action=hotlaps', { cache: 'no-store' });
+    const json = await res.json();
+    if(!json.ok) throw new Error(json.error || 'Error al cargar la clasificación');
+    return json.data;
+  }
+
+  function ordenarPorPos_(lista){
+    return lista.slice().sort((a, b) => {
+      const pa = Number(getVal(a, 'Pos.'));
+      const pb = Number(getVal(b, 'Pos.'));
+      if(isNaN(pa) && isNaN(pb)) return 0;
+      if(isNaN(pa)) return 1;
+      if(isNaN(pb)) return -1;
+      return pa - pb;
+    });
+  }
+
+  // Agrupa la clasificación por "Clase" (respeta el orden de aparición, que ya
+  // viene ordenado globalmente por Pos.) y renumera la posición dentro de cada clase.
+  function agruparPorClase_(lista){
+    const grupos = [];
+    const indice = {};
+    lista.forEach(fila => {
+      const clase = (fila.cx && fila.cx.clase) || '';
+      if(!(clase in indice)){
+        indice[clase] = grupos.length;
+        grupos.push([]);
+      }
+      grupos[indice[clase]].push(fila);
+    });
+    const resultado = [];
+    grupos.forEach(grupo => {
+      grupo.forEach((fila, i) => resultado.push({ fila, posClase: i + 1 }));
+    });
+    return resultado;
+  }
+
+  // ------------------------------------------------------------
+  // RENDER: PODIO TOP 3
+  // ------------------------------------------------------------
+  function fichaPodioHtml_(fila, posClase){
+    if(!fila){
+      return `<div class="empty-state" style="padding:0;">Sin datos</div>`;
+    }
+    const nombre = nombreCortoPiloto_(getVal(fila, 'Piloto_2'));
+    const nac = getVal(fila, 'Nac');
+    const lic = (fila.rt && fila.rt.lic) || getVal(fila, 'Lic');
+    const licInfo = licenciaInfo_(lic);
+    const coche = getVal(fila, 'Specs');
+    const avatarUrl = getVal(fila, 'Casco');
+    const medallas = { 1: '🥇', 2: '🥈', 3: '🥉' };
+
+    // El 1er puesto muestra su Mejor Vuelta (no tiene gap, es la referencia).
+    // El 2º y 3er puesto muestran el Gap al líder, el mismo valor que ya
+    // aparece en la columna "Gap" de la tabla de abajo (ej. "+1.716").
+    const esPrimero = posClase === 1;
+    const valorPrincipal = esPrimero ? getVal(fila, 'Mejor V.') : getVal(fila, 'Gap');
+    const etiquetaPrincipal = esPrimero ? 'Mejor Vuelta' : 'Gap al líder';
+
+    return `
+      <div class="contenido">
+        <div class="avatar-wrap">
+          <div class="avatar" style="background-image:url('${avatarUrl || ''}')"></div>
+          <div class="medalla-badge">${medallas[posClase] || ''}</div>
+        </div>
+        <p class="nombre">${nombre}</p>
+        <div class="meta-row">
+          ${banderaImgHtml(nac)}
+          ${lic ? `<span class="badge ${licInfo.badgeClass}"><span class="dot"></span>${lic}</span>` : ''}
+        </div>
+        <div class="meta-row meta-rtags">
+          ${ratingTagHtml_('elo', fila.rt ? fila.rt.elo : '')}${ratingTagHtml_('sr', fila.rt ? fila.rt.sr : '')}
+        </div>
+        <span class="coche-pill">${coche || ''}</span>
+        <div class="tiempo">${valorPrincipal || '—'}</div>
+        <div class="tiempo-lbl">${etiquetaPrincipal}</div>
+      </div>`;
+  }
+
+  function renderPodio_(){
+    const ordenada = ordenarPorPos_(DB.clasificacion);
+    const porPos = {};
+    ordenada.forEach(f => {
+      const p = Number(getVal(f, 'Pos.'));
+      if(p === 1 || p === 2 || p === 3) porPos[p] = f;
+    });
+
+    document.querySelector('.podioC .ficha.p1').innerHTML = fichaPodioHtml_(porPos[1], 1);
+    document.querySelector('.podioC .ficha.p2').innerHTML = fichaPodioHtml_(porPos[2], 2);
+    document.querySelector('.podioC .ficha.p3').innerHTML = fichaPodioHtml_(porPos[3], 3);
+  }
+
+  // ------------------------------------------------------------
+  // RENDER: TABLA
+  // ------------------------------------------------------------
+  function renderTabla_(){
+    const tbody = document.getElementById('tablaHotlaps');
+    const ordenada = ordenarPorPos_(DB.clasificacion);
+
+    if(ordenada.length === 0){
+      tbody.innerHTML = '<tr><td colspan="13" style="color:var(--text-dim);text-align:center;">Todavía no hay tiempos registrados.</td></tr>';
+      return;
+    }
+
+    const chk = document.getElementById('chkCombinarClasesHotlaps');
+    const combinar = chk ? chk.checked : false;
+    const filas = combinar
+      ? ordenada.map((fila, i) => ({ fila, posClase: i + 1 }))
+      : agruparPorClase_(ordenada);
+
+    // Récords de sector calculados una sola vez sobre TODA la clasificación
+    // (combinada o no), igual que antes.
+    const mejoresSectores = calcularSectoresRecord_(ordenada);
+
+    tbody.innerHTML = filas.map(({fila, posClase}) => {
+      const posBadgeClass = posClase === 1 ? 'p1' : (posClase === 2 ? 'p2' : (posClase === 3 ? 'p3' : ''));
+      const nombre = nombreCortoPiloto_(getVal(fila, 'Piloto_2'));
+
+      const lic = (fila.rt && fila.rt.lic) || getVal(fila, 'Lic');
+      const licInfo = licenciaInfo_(lic);
+      const licHtml = lic ? `<span class="badge ${licInfo.badgeClass}"><span class="dot"></span>${lic}</span>` : '';
+
+      const s1 = getVal(fila, 'Sector 1');
+      const s2 = getVal(fila, 'Sector 2');
+      const s3 = getVal(fila, 'Sector 3');
+      const claseS1 = esSectorRecord_(s1, mejoresSectores.s1) ? 'sector-record' : '';
+      const claseS2 = esSectorRecord_(s2, mejoresSectores.s2) ? 'sector-record' : '';
+      const claseS3 = esSectorRecord_(s3, mejoresSectores.s3) ? 'sector-record' : '';
+
+      return `
+        <tr>
+          <td><span class="pos-badge ${posBadgeClass}">${posClase}</span></td>
+          <td><span class="class-tag">${(fila.cx && fila.cx.clase) || ''}</span></td>
+          <td>${nombre}</td>
+          <td>${licHtml}</td>
+          <td>${ratingTagHtml_('elo', fila.rt ? fila.rt.elo : '')}</td>
+          <td>${ratingTagHtml_('sr', fila.rt ? fila.rt.sr : '')}</td>
+          <td style="text-align:center;">${marcaLogoHtml_(fila)}</td>
+          <td>${getVal(fila, 'Specs')}</td>
+          <td class="tiempo-mejor">${getVal(fila, 'Mejor V.')}</td>
+          <td>${getVal(fila, 'Gap')}</td>
+          <td class="mono ${claseS1}">${s1}</td>
+          <td class="mono ${claseS2}">${s2}</td>
+          <td class="mono ${claseS3}">${s3}</td>
+        </tr>`;
+    }).join('');
+  }
+
+  function actualizarHoraRefresco_(){
+    const ahora = new Date();
+    const hh = String(ahora.getHours()).padStart(2, '0');
+    const mm = String(ahora.getMinutes()).padStart(2, '0');
+    const ss = String(ahora.getSeconds()).padStart(2, '0');
+    document.getElementById('ultimaActualizacion').textContent = `${hh}:${mm}:${ss}`;
+  }
+
+  // Actualiza el <h2> "Clasificación" para que muestre, tras un espacio, el
+  // circuito devuelto por el backend (lee la celda B1 de la hoja "Clasificación").
+  function actualizarTituloClasificacion_(circuito){
+    const el = document.getElementById('tituloClasificacion');
+    if(!el) return;
+    el.textContent = circuito ? ('Clasificación ' + circuito) : 'Clasificación';
+  }
+
+  // ------------------------------------------------------------
+  // CICLO DE CARGA / AUTO-REFRESCO
+  // ------------------------------------------------------------
+  async function cargarHotlaps(){
+    try{
+      // cargarCoches_ gestiona sus propios errores, así que nunca rompe la carga de la clasificación
+      const [data] = await Promise.all([apiGetHotlaps(), cargarCoches_()]);
+      DB.clasificacion = Array.isArray(data.clasificacion) ? data.clasificacion : [];
+      enriquecerConCoches_(DB.clasificacion);
+      enriquecerConPilotos_(DB.clasificacion);
+      actualizarTituloClasificacion_(data.circuito);
+      renderPodio_();
+      renderTabla_();
+      actualizarHoraRefresco_();
+    }catch(err){
+      // Si falla una actualización puntual, se mantienen los datos anteriores
+      // en pantalla y se reintenta en el siguiente ciclo (REFRESH_MS).
+      console.error('Error actualizando hotlaps:', err.message);
+    }
+  }
+
+  document.getElementById('chkCombinarClasesHotlaps').addEventListener('change', renderTabla_);
+
+  cargarHotlaps();
+  setInterval(cargarHotlaps, REFRESH_MS);
+</script>
+<!-- ============================================================
+  AVISO DE COOKIES (pequeño) · pégalo justo antes de </body>
+  en index.html y en home.html.
+
+  IMPORTANTE:
+  1) El ID de Analytics (GA_ID) ya está puesto: G-GVWEVDJ870.
+  2) BORRA el bloque antiguo de Google que hay al principio del <head>
+     (las líneas 4 a 9 con googletagmanager). Este aviso carga
+     Analytics solo si el visitante pulsa "Aceptar".
+  3) Cambia href="politica-cookies.html" por tu página de política de cookies.
+  4) Opcional: enlace para cambiar la decisión, por ejemplo en el pie:
+     <a href="#" onclick="rosCookies.reabrir();return false">Cookies</a>
+============================================================ -->
+<div id="rosCk" role="dialog" aria-live="polite" aria-label="Aviso de cookies" hidden>
+  <p>Usamos cookies de analítica para medir las visitas. <a href="politica-cookies.html">Más info</a></p>
+  <div class="rosCk-btns">
+    <button type="button" id="rosCkNo">Rechazar</button>
+    <button type="button" id="rosCkSi">Aceptar</button>
+  </div>
+</div>
+
+<style>
+  #rosCk{
+    position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:1000;
+    width:300px;max-width:calc(100% - 24px);
+    background:var(--panel,#14171C);border:1px solid var(--hairline,#262B33);border-radius:10px;
+    padding:10px 12px;box-shadow:0 8px 28px rgba(0,0,0,.55);
+    font:400 12.5px/1.45 'Inter',system-ui,sans-serif;color:var(--text,#E7EAEE);
+  }
+  #rosCk[hidden]{display:none}
+  #rosCk p{margin:0 0 9px;color:var(--text-dim,#8B93A1)}
+  #rosCk a{color:var(--text,#E7EAEE);text-decoration:underline;text-underline-offset:2px}
+  #rosCk a:hover{color:var(--cyan,#f01c26)}
+  .rosCk-btns{display:flex;gap:8px}
+  .rosCk-btns button{
+    flex:1;padding:7px 10px;border-radius:7px;cursor:pointer;
+    font:600 12px 'Inter',system-ui,sans-serif;transition:all .15s ease;
+    background:transparent;color:var(--text,#E7EAEE);border:1px solid var(--hairline,#262B33);
+  }
+  .rosCk-btns button:hover{border-color:var(--cyan,#f01c26);color:var(--cyan,#f01c26)}
+  #rosCkSi{background:var(--cyan,#f01c26);border-color:var(--cyan,#f01c26);color:#fff}
+  #rosCkSi:hover{filter:brightness(1.12);color:#fff}
+  @media (max-width:520px){#rosCk{left:12px;right:12px;width:auto}}
+</style>
+
+<script>
+(function(){
+  const GA_ID  = 'G-GVWEVDJ870';          // tu ID de Analytics
+  const KEY    = 'ros_cookies';
+  const DIAS   = 365;                     // vuelve a preguntar pasado este tiempo
+  const box    = document.getElementById('rosCk');
+
+  function cargarGA(){
+    if(window.__gaOn || !GA_ID || GA_ID.indexOf('XXXX') > -1) return;
+    window.__gaOn = true;
+    const s = document.createElement('script');
+    s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
+    document.head.appendChild(s);
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function(){ dataLayer.push(arguments); };
+    gtag('js', new Date());
+    gtag('config', GA_ID);
+  }
+  function borrarCookiesGA(){
+    document.cookie.split(';').forEach(c=>{
+      const n = c.split('=')[0].trim();
+      if(n === '_ga' || n.indexOf('_ga_') === 0 || n === '_gid'){
+        document.cookie = n + '=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/';
+        document.cookie = n + '=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain=' + location.hostname;
+      }
+    });
+  }
+  function leer(){
+    try{
+      const o = JSON.parse(localStorage.getItem(KEY));
+      if(o && (Date.now() - o.t) < DIAS*864e5) return o.v;
+    }catch(e){}
+    return null;
+  }
+  function guardar(v){
+    try{ localStorage.setItem(KEY, JSON.stringify({v:v, t:Date.now()})); }catch(e){}
+  }
+  function decidir(v){
+    guardar(v); box.hidden = true;
+    if(v === 'si'){ cargarGA(); }
+    else{ borrarCookiesGA(); if(window.__gaOn) location.reload(); }
+  }
+
+  document.getElementById('rosCkSi').onclick = ()=>decidir('si');
+  document.getElementById('rosCkNo').onclick = ()=>decidir('no');
+  window.rosCookies = { reabrir: ()=>{ box.hidden = false; } };
+
+  const previo = leer();
+  if(previo === 'si') cargarGA();
+  else if(previo === null) box.hidden = false;
+})();
+</script>
+</body>
+</html>
